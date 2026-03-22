@@ -183,6 +183,14 @@ export class Server extends AbstractServer {
 		// Parse cookies for easier access
 		this.app.use(cookieParser());
 
+		// Proxy auth: trust reverse proxy headers for SSO (e.g. OAuth2 Proxy + Keycloak)
+		if (this.globalConfig.proxyAuth.enabled) {
+			const { ProxyAuthMiddleware } = await import('@/middlewares/proxy-auth.middleware');
+			const proxyAuth = Container.get(ProxyAuthMiddleware);
+			this.app.use(proxyAuth.handle.bind(proxyAuth));
+			this.logger.info('Proxy authentication enabled — trusting reverse proxy headers');
+		}
+
 		const { restEndpoint, app } = this;
 
 		const push = Container.get(Push);
